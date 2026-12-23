@@ -1,11 +1,18 @@
 from functools import partial
 
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QAbstractSpinBox, QComboBox, QWidget
 
 from ..fields import FieldSpec
 from ..metadata import CustomEditor, WidgetUi
 from .base import EditorWidget
-from .inputs import _BoolEditor, _ChoiceEditor, _JsonEditor, _NumberEditor, _TextEditor
+from .inputs import (
+    _BoolEditor,
+    _ChoiceEditor,
+    _JsonEditor,
+    _NumberEditor,
+    _TextEditor,
+    ignore_wheel_unless_focused,
+)
 from .list_editor import _ListEditor
 from .object_editor import _ObjectEditor
 from .optional_editor import _OptionalEditor
@@ -27,6 +34,9 @@ def build_editor(
     def build(parent: QWidget | None) -> EditorWidget:
         if custom_cls is not None:
             editor = custom_cls(spec, parent)
+            for widget in editor.findChildren(QWidget):
+                if isinstance(widget, (QAbstractSpinBox, QComboBox)):
+                    ignore_wheel_unless_focused(widget)
         else:
             editor = _build_standard_editor(spec, parent, custom_editors)
         return _restrict(editor, spec)

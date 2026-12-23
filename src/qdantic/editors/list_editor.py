@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..fields import FieldSpec, model_field_specs
+from ..fields import FieldSpec, model_default_json, model_field_specs
 from ..metadata import ItemLabel
 from .base import ERROR_COLOR, BuildEditor, EditorWidget, Errors, errors_at
 from .inputs import CompactHeight, ignore_wheel_unless_focused
@@ -115,7 +115,8 @@ class _ListEditor(EditorWidget):
     def _add_item(self) -> None:
         value = self._item_spec.present_default_json
         if self._item_spec.kind == "union":
-            value = {self._item_spec.discriminator: self._type_picker.currentData()}
+            variant = self._item_spec.variants[self._type_picker.currentIndex()]
+            value = model_default_json(variant.model_cls)
         self._append(value)
         self._select(self._list.count() - 1)
         self.value_changed.emit()

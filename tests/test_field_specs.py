@@ -65,7 +65,7 @@ def test_required_fields_start_from_an_empty_value():
         "name": "",
         "values": [],
         "extra": {},
-        "pet": {"kind": "cat"},
+        "pet": {"kind": "cat", "lives": 9},
         "given": 5,
     }
     assert [variant.tag for variant in specs["pet"].variants] == ["cat", "dog"]

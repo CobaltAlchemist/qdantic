@@ -9,7 +9,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..fields import FieldSpec, model_field_specs
+from ..fields import FieldSpec, model_default_json, model_field_specs
 from ..metadata import WidgetUi
 from .base import (
     BuildEditor,
@@ -33,7 +33,6 @@ class _ObjectEditor(EditorWidget):
     ):
         super().__init__(parent)
         self._model_cls = model_cls
-        self._specs = model_field_specs(model_cls)
         self._editors: dict[str, EditorWidget] = {}
         self._error_labels: dict[str, QLabel] = {}
         # Holds what the form does not show: hidden fields and allowed extras.
@@ -43,7 +42,7 @@ class _ObjectEditor(EditorWidget):
         self._form.setFieldGrowthPolicy(
             QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow
         )
-        for spec in self._specs:
+        for spec in model_field_specs(model_cls):
             if not _is_hidden(spec):
                 self._add_row(spec, build_editor(spec, self))
 
@@ -73,8 +72,7 @@ class _ObjectEditor(EditorWidget):
         return {**self._payload, **edited}
 
     def set_value(self, value: object) -> None:
-        defaults = {spec.name: spec.default_json for spec in self._specs}
-        self._payload = {**defaults, **value}
+        self._payload = {**model_default_json(self._model_cls), **value}
         with QSignalBlocker(self):
             for name, editor in self._editors.items():
                 editor.set_value(self._payload[name])
