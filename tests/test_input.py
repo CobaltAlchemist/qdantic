@@ -24,11 +24,13 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QListWidget,
     QPlainTextEdit,
+    QSpinBox,
     QStackedWidget,
     QToolButton,
 )
 
-from qdantic import ItemLabel, ModelGui, NumericUi, WidgetUi
+from qdantic import CustomEditor, ItemLabel, ModelGui, NumericUi, WidgetUi
+from qdantic.editors import EditorWidget
 from qdantic.editors.base import ERROR_COLOR
 from qdantic.int_spin_box import IntSpinBox
 from qdantic.scaled_spin_box import ScaledSpinBox
@@ -225,27 +227,75 @@ def test_enum_is_a_drop_down_and_path_is_a_text_field(qtbot):
     assert form.value().precision is Precision.FULL
 
 
+def _wheel_event() -> QWheelEvent:
+    return QWheelEvent(
+        QPointF(5, 5),
+        QPointF(5, 5),
+        QPoint(0, 120),
+        QPoint(0, 120),
+        Qt.MouseButton.NoButton,
+        Qt.KeyboardModifier.NoModifier,
+        Qt.ScrollPhase.NoScrollPhase,
+        False,
+    )
+
+
 def test_scrolling_over_an_unfocused_input_does_not_change_it(qtbot):
     class ScrollModel(BaseModel):
         count: int = 3
         ratio: float = 0.5
-        mode: Literal["a", "b"] = "a"
+        mode: Literal["a", "b"] = "b"
 
     form = _form(qtbot, ScrollModel)
     for kind in (IntSpinBox, ScaledSpinBox, QComboBox):
-        event = QWheelEvent(
-            QPointF(5, 5),
-            QPointF(5, 5),
-            QPoint(0, -120),
-            QPoint(0, -120),
-            Qt.MouseButton.NoButton,
-            Qt.KeyboardModifier.NoModifier,
-            Qt.ScrollPhase.NoScrollPhase,
-            False,
-        )
-        QApplication.sendEvent(form.findChild(kind), event)
+        QApplication.sendEvent(form.findChild(kind), _wheel_event())
 
     assert form.value() == ScrollModel()
+
+
+def test_custom_editors_start_from_complete_values_and_ignore_scrolling(qtbot):
+    class Uniform(BaseModel):
+        kind: Literal["uniform"] = "uniform"
+        low: float
+        high: float
+
+    class Constant(BaseModel):
+        kind: Literal["constant"] = "constant"
+        value: float
+
+    received: list[object] = []
+
+    class RecordingEditor(EditorWidget):
+        def __init__(self, spec, parent=None):
+            super().__init__(parent)
+            self.box = QSpinBox(self)
+
+        def set_value(self, value: object) -> None:
+            received.append(value)
+
+        def value(self) -> object:
+            return received[-1]
+
+    AnyRange = Annotated[Uniform | Constant, Field(discriminator="kind")]
+
+    class RangeModel(BaseModel):
+        model: Annotated[Uniform | None, CustomEditor("range")] = None
+        union: Annotated[AnyRange | None, CustomEditor("range")] = None
+        items: list[Annotated[AnyRange, CustomEditor("range")]] = []
+
+    form = ModelGui(RangeModel, custom_editors={"range": RecordingEditor})
+    qtbot.addWidget(form)
+    for switch in form.findChildren(QCheckBox) + form.findChildren(QGroupBox):
+        if isinstance(switch, QCheckBox) or switch.isCheckable():
+            switch.setChecked(True)
+    next(b for b in form.findChildren(QToolButton) if b.text() == "Add").click()
+
+    uniform = {"kind": "uniform", "low": 0.0, "high": 0.0}
+    assert received and all(value == uniform for value in received)
+
+    box = form.findChild(RecordingEditor).box
+    QApplication.sendEvent(box, _wheel_event())
+    assert box.value() == 0
 
 
 def test_list_selection_is_not_an_edit_and_a_move_is_one_edit(qtbot):

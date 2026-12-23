@@ -38,9 +38,8 @@ class UnionVariant:
 class FieldSpec:
     """One field, list item or tuple item.
 
-    `annotation` is the type without `Annotated` and `None`. `default_json` is the
-    initial value; `present_default_json` is the one to start from when an optional
-    field that defaults to None is switched on.
+    `annotation` is the type without `Annotated` and `None`. `default` is the default
+    as JSON data, or None if there is none; editors use the properties below.
     """
 
     name: str
@@ -50,13 +49,32 @@ class FieldSpec:
     metadata: tuple[object, ...]
     kind: FieldKind
     optional: bool
-    default_json: object
-    present_default_json: object
+    default: object
+    empty: object = None
     choices: tuple[tuple[object, str], ...] = ()
     model_cls: type[BaseModel] | None = None
     variants: tuple[UnionVariant, ...] = ()
     discriminator: str | None = None
     items: tuple["FieldSpec", ...] = ()
+
+    @property
+    def default_json(self) -> object:
+        """The initial value. It is None only for optional fields."""
+        return self.default if self.optional else self.present_default_json
+
+    @property
+    def present_default_json(self) -> object:
+        """The value to start from when an optional field is switched on."""
+        if self.default is not None:
+            return self.default
+        # Only computed when needed, because a model can contain itself.
+        if self.kind == "model":
+            return model_default_json(self.model_cls)
+        if self.kind == "union":
+            return model_default_json(self.variants[0].model_cls)
+        if self.kind == "tuple":
+            return [item.default_json for item in self.items]
+        return self.empty
 
     def metadata_of(self, metadata_type: type[T]) -> T | None:
         for item in self.metadata:
@@ -78,6 +96,11 @@ def model_field_specs(model_cls: type[BaseModel]) -> tuple[FieldSpec, ...]:
     )
 
 
+def model_default_json(model_cls: type[BaseModel]) -> dict[str, object]:
+    """Return a value for every field, including required ones."""
+    return {spec.name: spec.default_json for spec in model_field_specs(model_cls)}
+
+
 def dump_model(model: BaseModel) -> dict[str, object]:
     """Return the JSON-compatible payload that editors work on."""
     return model.model_dump(mode="json", by_alias=False, round_trip=True)
@@ -97,8 +120,6 @@ def _describe(
     annotation, infos, optional = _unwrap(info)
     discriminator = _first(item.discriminator for item in infos)
     shape = _shape(annotation, discriminator)
-    empty = shape.pop("empty")
-    present_default = empty if default is None else default
     return FieldSpec(
         name=name,
         title=_first(item.title for item in infos) or label,
@@ -106,8 +127,7 @@ def _describe(
         annotation=annotation,
         metadata=tuple(entry for item in infos for entry in item.metadata),
         optional=optional,
-        default_json=default if optional else present_default,
-        present_default_json=present_default,
+        default=default,
         **shape,
     )
 
@@ -133,7 +153,7 @@ def _unwrap(info: FieldInfo) -> tuple[Any, list[FieldInfo], bool]:
 
 
 def _shape(annotation: Any, discriminator: object) -> dict[str, Any]:
-    """Return the kind of a type, its empty value and what its editor needs."""
+    """Return the `FieldSpec` arguments that follow from the type."""
     origin, args = get_origin(annotation), get_args(annotation)
     if annotation is bool:
         return {"kind": "bool", "empty": False}
@@ -144,14 +164,12 @@ def _shape(annotation: Any, discriminator: object) -> dict[str, Any]:
     if annotation is str or _is_subclass(annotation, PurePath):
         return {"kind": "text", "empty": ""}
     if _is_subclass(annotation, BaseModel):
-        # The object editor fills in the defaults of missing fields.
-        return {"kind": "model", "empty": {}, "model_cls": annotation}
+        return {"kind": "model", "model_cls": annotation}
     if choices := _choices(annotation):
         return {"kind": "choice", "empty": choices[0][0], "choices": choices}
     if variants := _variants(annotation, discriminator):
         return {
             "kind": "union",
-            "empty": {discriminator: variants[0].tag},
             "variants": variants,
             "discriminator": discriminator,
         }
@@ -164,11 +182,7 @@ def _shape(annotation: Any, discriminator: object) -> dict[str, Any]:
             _describe(f"item_{number}", f"Item {number}", FieldInfo.from_annotation(arg))
             for number, arg in enumerate(args, start=1)
         )
-        return {
-            "kind": "tuple",
-            "empty": [item.default_json for item in items],
-            "items": items,
-        }
+        return {"kind": "tuple", "items": items}
     empty = {dict: {}, list: []}.get(origin or annotation)
     return {"kind": "json", "empty": empty}
 
