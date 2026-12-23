@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qdantic"
+version = "0.0.1"
+description = "Qt forms generated from Pydantic models"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = [
+  "annotated-types",
+  "pydantic>=2.11",
+  "PySide6-Essentials",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-qt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+qt_api = "pyside6"
+
+[tool.setuptools.package-data]
+qdantic = ["py.typed"]
