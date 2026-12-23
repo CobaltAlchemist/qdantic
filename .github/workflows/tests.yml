@@ -21,7 +21,7 @@ jobs:
           # The oldest versions that pyproject.toml allows.
           - os: ubuntu-latest
             python: "3.11"
-            pins: pydantic==2.11.0 PySide6-Essentials==6.8.0
+            pins: pydantic==2.11.0 PySide6-Essentials==6.9.0
     env:
       QT_QPA_PLATFORM: offscreen
     steps:

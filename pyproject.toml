@@ -23,7 +23,7 @@ requires-python = ">=3.11"
 dependencies = [
   "annotated-types",
   "pydantic>=2.11",
-  "PySide6-Essentials>=6.8",
+  "PySide6-Essentials>=6.9",
 ]
 
 [project.urls]
