@@ -12,7 +12,7 @@ from .editors.base import error_text, make_error_label
 from .editors.factory import build_editor
 from .editors.inputs import InvalidJsonError
 from .editors.object_editor import _ObjectEditor
-from .fields import dump_model
+from .fields import dump_model, model_title
 
 ModelT = TypeVar("ModelT", bound=BaseModel)
 
@@ -21,8 +21,10 @@ class ModelGui(QGroupBox, Generic[ModelT]):
     """A form for a Pydantic model.
 
     `value_changed` is emitted when an edit leaves the form valid. Otherwise the form
-    shows the errors beside the fields and emits `validation_error` with the exception that `value()`
-    raises: a `pydantic.ValidationError`, or a plain `ValueError` for broken JSON.
+    shows the errors beside the fields and emits `validation_error` with the exception
+    that `value()` raises: a `pydantic.ValidationError`, or a plain `ValueError` for
+    broken JSON. With `debounce_ms`, signals wait until the edits pause for that long;
+    `value()` is always current.
     """
 
     value_changed = Signal()
@@ -33,12 +35,12 @@ class ModelGui(QGroupBox, Generic[ModelT]):
         model: type[ModelT],
         value: ModelT | dict[str, object] | None = None,
         debounce_ms: int = 0,
-        custom_editors: dict[object, type[EditorWidget]] | None = None,
+        custom_editors: dict[str, type[EditorWidget]] | None = None,
         parent: QWidget | None = None,
     ):
         super().__init__(parent)
         self._model_cls = model
-        self.setTitle(model.model_config.get("title") or model.__name__)
+        self.setTitle(model_title(model))
 
         build = partial(build_editor, custom_editors=custom_editors or {})
         self._editor = _ObjectEditor(model, build, self)
@@ -70,7 +72,10 @@ class ModelGui(QGroupBox, Generic[ModelT]):
 
     @Slot()
     def hold_value_updates(self) -> None:
-        """Delay signals until a matching `resume_value_updates`."""
+        """Delay signals until a matching `resume_value_updates`.
+
+        Edits made meanwhile, such as during a slow render, are reported once.
+        """
         self._debouncer.hold()
 
     @Slot()

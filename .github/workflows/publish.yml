@@ -1,0 +1,30 @@
+# Publishes a GitHub release to PyPI, after the tests pass.
+name: publish
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
+  publish:
+    needs: tests
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write # lets PyPI verify this workflow, so there is no token to store
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - name: Check that the tag matches the version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: test -f "dist/qdantic-${TAG#v}.tar.gz"
+      - uses: pypa/gh-action-pypi-publish@release/v1

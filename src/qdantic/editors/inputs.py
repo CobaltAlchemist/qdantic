@@ -87,7 +87,6 @@ class _NumberEditor(_InputEditor):
             widget = ScaledSpinBox(
                 unit=ui.unit,
                 scale=ui.scale,
-                conversion_factor=ui.conversion_factor,
                 step=ui.step,
                 decimals=ui.decimals,
             )

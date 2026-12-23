@@ -19,7 +19,7 @@ from .optional_editor import _OptionalEditor
 from .tuple_editor import _TupleEditor
 from .union_editor import _UnionEditor
 
-CustomEditors = dict[object, type[EditorWidget]]
+CustomEditors = dict[str, type[EditorWidget]]
 
 
 def build_editor(
@@ -50,14 +50,12 @@ def _custom_editor_class(
     spec: FieldSpec,
     custom_editors: CustomEditors,
 ) -> type[EditorWidget] | None:
-    for item in spec.metadata:
-        if isinstance(item, CustomEditor):
-            if item.key not in custom_editors:
-                raise ValueError(f"No custom editor registered for key {item.key!r}.")
-            return custom_editors[item.key]
-        if type(item) in custom_editors:
-            return custom_editors[type(item)]
-    return None
+    marker = spec.metadata_of(CustomEditor)
+    if marker is None:
+        return None
+    if marker.key not in custom_editors:
+        raise ValueError(f"No custom editor registered for key {marker.key!r}.")
+    return custom_editors[marker.key]
 
 
 def _build_standard_editor(
@@ -89,8 +87,6 @@ def _build_standard_editor(
 
 def _restrict(editor: EditorWidget, spec: FieldSpec) -> EditorWidget:
     ui = spec.metadata_of(WidgetUi) or WidgetUi()
-    if ui.display_only:
-        editor.setEnabled(False)
-    elif ui.read_only:
+    if ui.read_only:
         editor.set_read_only()
     return editor

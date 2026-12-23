@@ -132,7 +132,6 @@ def test_model_gui_debounces_value_changed_emissions(
         custom_editors=sandbox_spec.custom_editors,
     )
     qtbot.addWidget(gui)
-    gui.flush_value_updates()
 
     text_input = next(
         (
@@ -239,6 +238,22 @@ def test_model_gui_can_hold_and_release_value_updates(
     assert len(emissions) == 1
 
 
+def test_flush_reports_a_pending_change_immediately(qtbot, model_gui_cls):
+    class NoteModel(BaseModel):
+        text: str = "old"
+
+    gui = model_gui_cls(NoteModel, debounce_ms=60_000)
+    qtbot.addWidget(gui)
+    emissions: list[str] = []
+    gui.value_changed.connect(lambda: emissions.append(gui.value().text))
+
+    gui.findChild(QLineEdit).setText("new")
+    assert emissions == []
+
+    gui.flush_value_updates()
+    assert emissions == ["new"]
+
+
 def test_model_gui_honors_numeric_and_string_schema_constraints(
     qtbot,
     model_gui_cls,
@@ -336,33 +351,34 @@ def test_custom_editor_can_read_typed_metadata_directly_from_field_view(
                 raise AssertionError("Custom editor did not receive typed metadata.")
             seen["token"] = metadata.token
             seen["annotation"] = spec.annotation
-            seen["default_json"] = spec.default_json
+            seen["initial_value"] = spec.initial_value
             self._spec = spec
-            self._value = spec.default_json
+            self._value = spec.initial_value
 
         def value(self) -> object:
             return self._value
 
         def set_value(self, value: object) -> None:
-            self._value = self._spec.present_default_json if value is None else value
+            self._value = self._spec.present_value if value is None else value
 
     class CustomScalarModel(BaseModel):
         value: Annotated[
             float,
             CustomScalarSpec("custom-token"),
+            CustomEditor("scalar"),
             Field(gt=0.0, lt=10.0),
         ] = 3.5
 
     gui = model_gui_cls(
         model=CustomScalarModel,
         value=CustomScalarModel(),
-        custom_editors={CustomScalarSpec: CustomScalarEditor},
+        custom_editors={"scalar": CustomScalarEditor},
     )
     qtbot.addWidget(gui)
 
     assert seen["token"] == "custom-token"
     assert seen["annotation"] is float
-    assert seen["default_json"] == pytest.approx(3.5)
+    assert seen["initial_value"] == pytest.approx(3.5)
     assert gui.value().value == pytest.approx(3.5)
 
 
@@ -378,8 +394,8 @@ def test_custom_editor_metadata_uses_registered_key(
         def __init__(self, spec, parent=None):
             super().__init__(parent)
             seen["name"] = spec.name
-            seen["default_json"] = spec.default_json
-            self._value = spec.default_json
+            seen["initial_value"] = spec.initial_value
+            self._value = spec.initial_value
 
         def value(self) -> object:
             return self._value
@@ -401,5 +417,5 @@ def test_custom_editor_metadata_uses_registered_key(
     qtbot.addWidget(gui)
 
     assert seen["name"] == "value"
-    assert seen["default_json"] == pytest.approx(4.5)
+    assert seen["initial_value"] == pytest.approx(4.5)
     assert gui.value().value == pytest.approx(4.5)

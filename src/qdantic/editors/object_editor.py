@@ -9,7 +9,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..fields import FieldSpec, model_default_json, model_field_specs
+from ..fields import FieldSpec, initial_values, model_field_specs
 from ..metadata import WidgetUi
 from .base import (
     BuildEditor,
@@ -72,7 +72,7 @@ class _ObjectEditor(EditorWidget):
         return {**self._payload, **edited}
 
     def set_value(self, value: object) -> None:
-        self._payload = {**model_default_json(self._model_cls), **value}
+        self._payload = {**initial_values(self._model_cls), **value}
         with QSignalBlocker(self):
             for name, editor in self._editors.items():
                 editor.set_value(self._payload[name])

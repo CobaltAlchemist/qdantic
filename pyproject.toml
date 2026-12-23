@@ -4,17 +4,32 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "qdantic"
-version = "0.0.1"
+version = "0.1.0"
 description = "Qt forms generated from Pydantic models"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
+authors = [{ name = "Corey Senger" }]
+keywords = ["pydantic", "qt", "pyside6", "gui", "forms", "settings"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development :: User Interfaces",
+  "Typing :: Typed",
+]
 requires-python = ">=3.11"
 dependencies = [
   "annotated-types",
   "pydantic>=2.11",
-  "PySide6-Essentials",
+  "PySide6-Essentials>=6.9",
 ]
+
+[project.urls]
+Repository = "https://github.com/CobaltAlchemist/qdantic"
+Issues = "https://github.com/CobaltAlchemist/qdantic/issues"
+Changelog = "https://github.com/CobaltAlchemist/qdantic/releases"
 
 [project.optional-dependencies]
 dev = ["pytest", "pytest-qt"]

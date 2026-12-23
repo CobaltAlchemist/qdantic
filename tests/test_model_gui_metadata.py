@@ -107,7 +107,7 @@ def test_model_gui_consumes_field_title_description_and_ui_metadata(
             title="Status",
             description="Status description",
         )
-        summary: Annotated[str, WidgetUi(display_only=True)] = Field(
+        summary: Annotated[str, WidgetUi(read_only=True)] = Field(
             default="display",
             title="Summary",
             description="Summary description",
@@ -156,7 +156,7 @@ def test_model_gui_consumes_field_title_description_and_ui_metadata(
     assert status_input.isReadOnly()
     assert summary_input is not None
     assert _shown_tooltip(summary_input) == "Summary description"
-    assert not summary_input.isEnabled()
+    assert summary_input.isReadOnly()
     assert notes_input is not None
     assert _shown_tooltip(notes_input) == "Notes description"
     assert gui.value().hidden_value == "secret"

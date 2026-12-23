@@ -12,7 +12,11 @@ from qdantic.scaled_spin_box import ScaledSpinBox
         ({"unit": "W", "scale": "milli"}, 0.8, "800 mW"),
         ({"scale": "percent"}, 0.95, "95 %"),
         ({"unit": "%", "scale": "percent", "decimals": 1}, 0.95, "95.0 %"),
-        ({"unit": "m^2", "scale": "micro", "conversion_factor": 1e-12}, 2.5e-12, "2.5 um^2"),
+        ({"unit": "m^2", "scale": "micro"}, 2.5e-12, "2.5 um^2"),
+        ({"unit": "m³", "scale": "centi"}, 3e-6, "3 cm³"),
+        ({"unit": "m/s^2", "scale": "milli"}, 2.5e-3, "2.5 mm/s^2"),
+        ({"unit": "Hz", "scale": "mega"}, 2.4e9, "2400 MHz"),
+        ({"unit": "in", "scale": 0.0254}, 0.0508, "2 in"),
     ],
 )
 def test_text_is_scaled_and_value_is_not(qtbot, settings, value, text):
@@ -29,7 +33,7 @@ def test_text_is_scaled_and_value_is_not(qtbot, settings, value, text):
 
 
 def test_value_changed_emits_the_unscaled_value(qtbot):
-    box = ScaledSpinBox(unit="m", scale="micro")
+    box = ScaledSpinBox(unit="um", scale=1e-6)
     qtbot.addWidget(box)
     values: list[float] = []
     box.valueChanged.connect(values.append)
@@ -40,7 +44,7 @@ def test_value_changed_emits_the_unscaled_value(qtbot):
 
 
 def test_explicit_step_is_in_the_displayed_unit(qtbot):
-    box = ScaledSpinBox(unit="m", scale="milli", step=0.25)
+    box = ScaledSpinBox(unit="mm", scale=1e-3, step=0.25)
     qtbot.addWidget(box)
     box.setValue(1.0e-3)
 
@@ -50,5 +54,5 @@ def test_explicit_step_is_in_the_displayed_unit(qtbot):
 
 
 def test_unknown_scale_is_rejected(qtbot):
-    with pytest.raises(ValueError, match="Unsupported scale 'centi'"):
-        ScaledSpinBox(scale="centi")
+    with pytest.raises(ValueError, match="Unknown scale 'mirco'"):
+        ScaledSpinBox(scale="mirco")
