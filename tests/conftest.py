@@ -13,7 +13,7 @@ pytest.importorskip("PySide6")
 @lru_cache(maxsize=1)
 def _sandbox_spec() -> SimpleNamespace:
     from pydantic import BaseModel, Field
-    from qdantic import NumericUi
+    from qdantic import CustomEditor, NumericUi
     from span import Span, SpanEditor, SpanSpec
 
     class NestedSandboxModel(BaseModel):
@@ -37,7 +37,7 @@ def _sandbox_spec() -> SimpleNamespace:
                 ListItemModel(name="beta", weight=0.5),
             ]
         )
-        span: Annotated[Span, SpanSpec()] = Field(
+        span: Annotated[Span, SpanSpec(), CustomEditor("span")] = Field(
             default_factory=lambda: Span(0.5, 1.5)
         )
         meter_anchor: Annotated[float, NumericUi(unit="m", scale="milli")] = 1.5e-3
@@ -67,7 +67,7 @@ def _sandbox_spec() -> SimpleNamespace:
         default_payload=default_model.model_dump(),
         updated_model=updated_model,
         updated_payload=updated_model.model_dump(),
-        custom_editors={SpanSpec: SpanEditor},
+        custom_editors={"span": SpanEditor},
     )
 
 

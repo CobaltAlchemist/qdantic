@@ -44,7 +44,7 @@ class _OptionalEditor(EditorWidget):
     def _show_child(self, present: bool) -> None:
         if present and self._child is None:
             self._child = self._build_child(self)
-            self._child.set_value(self._spec.present_default_json)
+            self._child.set_value(self._spec.present_value)
             self._child.value_changed.connect(self.value_changed)
             self._child_layout.addWidget(self._child, 1)
         if self._child is not None:
@@ -59,7 +59,7 @@ class _OptionalEditor(EditorWidget):
             self.switch.setChecked(present)
         self._show_child(present)
         if self._child is not None:
-            self._child.set_value(value if present else self._spec.present_default_json)
+            self._child.set_value(value if present else self._spec.present_value)
 
     def set_read_only(self) -> None:
         self.switch.setEnabled(False)

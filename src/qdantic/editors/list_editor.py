@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..fields import FieldSpec, model_default_json, model_field_specs
+from ..fields import FieldSpec, initial_values, model_field_specs, model_title
 from ..metadata import ItemLabel
 from .base import ERROR_COLOR, BuildEditor, EditorWidget, Errors, errors_at
 from .inputs import CompactHeight, ignore_wheel_unless_focused
@@ -113,10 +113,10 @@ class _ListEditor(EditorWidget):
         self._down.setEnabled(0 <= index < count - 1)
 
     def _add_item(self) -> None:
-        value = self._item_spec.present_default_json
+        value = self._item_spec.present_value
         if self._item_spec.kind == "union":
             variant = self._item_spec.variants[self._type_picker.currentIndex()]
-            value = model_default_json(variant.model_cls)
+            value = initial_values(variant.model_cls)
         self._append(value)
         self._select(self._list.count() - 1)
         self.value_changed.emit()
@@ -168,5 +168,5 @@ def _item_label(spec: FieldSpec, value: object) -> str:
         return "(empty)" if value == "" else str(value)
     for field in model_field_specs(model_cls):
         if field.metadata_of(ItemLabel) and value[field.name] not in (None, ""):
-            return f"{model_cls.__name__}: {value[field.name]}"
-    return model_cls.__name__
+            return f"{model_title(model_cls)}: {value[field.name]}"
+    return model_title(model_cls)

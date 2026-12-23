@@ -37,7 +37,7 @@ def test_common_types_and_their_defaults():
 
     specs = _specs(ExampleModel)
 
-    assert {name: (spec.kind, spec.default_json) for name, spec in specs.items()} == {
+    assert {name: (spec.kind, spec.initial_value) for name, spec in specs.items()} == {
         "scalar": ("float", 1.5e-3),
         "child": ("model", {"kind": "cat", "lives": 3}),
         "values": ("list", [1, 2]),
@@ -61,7 +61,7 @@ def test_required_fields_start_from_an_empty_value():
 
     specs = _specs(RequiredModel)
 
-    assert {name: spec.default_json for name, spec in specs.items()} == {
+    assert {name: spec.initial_value for name, spec in specs.items()} == {
         "name": "",
         "values": [],
         "extra": {},
@@ -88,7 +88,7 @@ def test_none_makes_a_field_optional(annotation, kind):
 
     assert spec.optional
     assert spec.kind == kind
-    assert spec.default_json is None
+    assert spec.initial_value is None
 
 
 def test_metadata_is_collected_through_aliases_optionals_and_items():

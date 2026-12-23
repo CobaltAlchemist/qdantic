@@ -60,9 +60,20 @@ that models can be annotated in programs without a GUI.
 
 ## Custom editors
 
-Register them per form with `ModelGui(custom_editors=...)`, by the type of a metadata
-object (`tests/span.py`) or by the key of a `CustomEditor("key")` (`demo.py`). There is
-no global registry. Editors for one application belong in that application.
+Mark the field with `CustomEditor("key")` and register the editor under that key with
+`ModelGui(custom_editors=...)` (`demo.py`). Settings for the editor go in a marker of
+their own (`tests/span.py`). There is no global registry. Editors for one application
+belong in that application.
+
+## Public API
+
+What `qdantic/__init__.py` exports is public. Everything else can change in any
+release. Keep one way to do each thing.
+
+## Releases
+
+Set the version in `pyproject.toml` and publish a GitHub release tagged `v<version>`.
+`publish.yml` runs the tests and uploads the package to PyPI.
 
 ## Tests
 
